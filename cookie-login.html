@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cookie-Based Login</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --border: #1e1e2e;
+    --accent: #4ade80;
+    --accent2: #22d3ee;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --error: #f87171;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    overflow: hidden;
+  }
+
+  /* ── Left Panel ── */
+  .left {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 60px;
+    overflow: hidden;
+  }
+  .left::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 30% 50%, rgba(74,222,128,.08) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 20%, rgba(34,211,238,.06) 0%, transparent 50%);
+  }
+  .grid-bg {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+
+  .left-content { position: relative; z-index: 1; }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(74,222,128,.1);
+    border: 1px solid rgba(74,222,128,.25);
+    color: var(--accent);
+    font-size: 11px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    padding: 6px 14px;
+    border-radius: 999px;
+    margin-bottom: 32px;
+  }
+  .badge::before {
+    content: '';
+    width: 6px; height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50% { opacity: .4; transform: scale(.8); }
+  }
+
+  .left h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(40px, 5vw, 64px);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -.03em;
+    margin-bottom: 20px;
+  }
+  .left h1 span {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .left p {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.7;
+    max-width: 380px;
+    margin-bottom: 40px;
+  }
+
+  .cookie-visual {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .cookie-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: rgba(255,255,255,.03);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 12px;
+    animation: slideIn .5s both;
+  }
+  .cookie-row:nth-child(1) { animation-delay: .1s; }
+  .cookie-row:nth-child(2) { animation-delay: .2s; }
+  .cookie-row:nth-child(3) { animation-delay: .3s; }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(-20px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+  .cookie-key { color: var(--accent2); min-width: 100px; }
+  .cookie-val { color: var(--accent); opacity: .8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cookie-flag {
+    margin-left: auto;
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: rgba(74,222,128,.1);
+    color: var(--accent);
+    border: 1px solid rgba(74,222,128,.2);
+  }
+
+  /* ── Right Panel ── */
+  .right {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+    border-left: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .form-card {
+    width: 100%;
+    max-width: 400px;
+  }
+
+  .form-header {
+    margin-bottom: 36px;
+  }
+  .form-header h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    margin-bottom: 6px;
+  }
+  .form-header p { color: var(--muted); font-size: 13px; }
+
+  .form-group {
+    margin-bottom: 20px;
+  }
+  label {
+    display: block;
+    font-size: 11px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  input[type=text], input[type=password] {
+    width: 100%;
+    background: rgba(255,255,255,.04);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 13px 16px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(74,222,128,.12);
+  }
+  input::placeholder { color: var(--muted); }
+
+  .checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 28px;
+  }
+  .checkbox-row input[type=checkbox] {
+    accent-color: var(--accent);
+    width: 16px; height: 16px;
+    cursor: pointer;
+  }
+  .checkbox-row label {
+    margin: 0;
+    font-size: 13px;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .checkbox-row span { color: var(--accent); }
+
+  .csrf-token {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    background: rgba(34,211,238,.05);
+    border: 1px solid rgba(34,211,238,.15);
+    border-radius: 8px;
+    font-size: 11px;
+    color: var(--accent2);
+    margin-bottom: 20px;
+  }
+  .csrf-token::before { content: '🔒'; font-size: 13px; }
+
+  button[type=submit] {
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(135deg, var(--accent), #16a34a);
+    border: none;
+    border-radius: 8px;
+    color: #0a0a0f;
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: .02em;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: transform .15s, box-shadow .15s;
+  }
+  button[type=submit]:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 25px rgba(74,222,128,.3);
+  }
+  button[type=submit]:active { transform: translateY(0); }
+  button[type=submit]::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,.15), transparent);
+    opacity: 0;
+    transition: opacity .2s;
+  }
+  button[type=submit]:hover::after { opacity: 1; }
+
+  .divider {
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+    margin: 24px 0;
+    position: relative;
+  }
+  .divider::before, .divider::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    width: 40%;
+    height: 1px;
+    background: var(--border);
+  }
+  .divider::before { left: 0; }
+  .divider::after { right: 0; }
+
+  .code-block {
+    background: #070710;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    font-size: 12px;
+    color: #a8b2d8;
+    line-height: 1.7;
+  }
+  .code-block .kw { color: var(--accent2); }
+  .code-block .str { color: var(--accent); }
+  .code-block .attr { color: #c792ea; }
+  .code-block .comment { color: var(--muted); }
+
+  /* toast */
+  #toast {
+    position: fixed;
+    top: 24px; right: 24px;
+    background: rgba(74,222,128,.15);
+    border: 1px solid rgba(74,222,128,.3);
+    color: var(--accent);
+    padding: 12px 20px;
+    border-radius: 8px;
+    font-size: 13px;
+    opacity: 0;
+    transform: translateY(-10px);
+    transition: all .3s;
+    pointer-events: none;
+    z-index: 99;
+  }
+  #toast.show { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 768px) {
+    body { grid-template-columns: 1fr; }
+    .left { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Left: Explanation Panel -->
+<div class="left">
+  <div class="grid-bg"></div>
+  <div class="left-content">
+    <div class="badge">Cookie-Based Auth</div>
+    <h1>Secure<br><span>Session</span><br>Login</h1>
+    <p>Authentication via HttpOnly cookies — tokens never exposed to JavaScript, protected against XSS and CSRF attacks.</p>
+
+    <div class="cookie-visual">
+      <div class="cookie-row">
+        <span class="cookie-key">.AuthCookie</span>
+        <span class="cookie-val">xK9mP2qR7vNzLwYt...</span>
+        <span class="cookie-flag">HttpOnly</span>
+      </div>
+      <div class="cookie-row">
+        <span class="cookie-key">Expires</span>
+        <span class="cookie-val">7 days (persistent)</span>
+        <span class="cookie-flag">Secure</span>
+      </div>
+      <div class="cookie-row">
+        <span class="cookie-key">__RequestVToken</span>
+        <span class="cookie-val">CSRF shield active</span>
+        <span class="cookie-flag">SameSite</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Right: Login Form -->
+<div class="right">
+  <div class="form-card">
+    <div class="form-header">
+      <h2>Sign In</h2>
+      <p>Your session will be stored as a secure cookie.</p>
+    </div>
+
+    <form id="loginForm" onsubmit="handleLogin(event)">
+      <!-- CSRF Token (hidden in real ASP.NET: @Html.AntiForgeryToken()) -->
+      <div class="csrf-token">
+        CSRF Token: __RequestVerificationToken is active
+      </div>
+
+      <div class="form-group">
+        <label for="username">Username</label>
+        <input type="text" id="username" placeholder="Enter your username" autocomplete="username">
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" placeholder="••••••••" autocomplete="current-password">
+      </div>
+
+      <div class="checkbox-row">
+        <input type="checkbox" id="remember" checked>
+        <label for="remember">Remember me <span>(persistent cookie — 7 days)</span></label>
+      </div>
+
+      <button type="submit">Sign In →</button>
+    </form>
+
+    <div class="divider">ASP.NET MVC Controller</div>
+
+    <div class="code-block">
+<span class="comment">// AccountController.cs</span><br>
+[<span class="attr">HttpPost</span>][<span class="attr">ValidateAntiForgeryToken</span>]<br>
+<span class="kw">public</span> ActionResult Login(LoginVM vm, <span class="kw">bool</span> remember)<br>
+{<br>
+&nbsp;&nbsp;<span class="kw">var</span> user = _db.Users<br>
+&nbsp;&nbsp;&nbsp;&nbsp;.FirstOrDefault(u => u.Email == vm.Email<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&amp;&amp; u.Password == Hash(vm.Password));<br>
+<br>
+&nbsp;&nbsp;<span class="kw">if</span> (user == <span class="kw">null</span>) <span class="kw">return</span> View();<br>
+<br>
+&nbsp;&nbsp;FormsAuthentication.SetAuthCookie(<br>
+&nbsp;&nbsp;&nbsp;&nbsp;vm.Username,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;createPersistentCookie: remember<br>
+&nbsp;&nbsp;);<br>
+&nbsp;&nbsp;<span class="kw">return</span> RedirectToAction(<span class="str">"Index"</span>, <span class="str">"Home"</span>);<br>
+}
+    </div>
+  </div>
+</div>
+
+<div id="toast">✓ Logged in — auth cookie set!</div>
+
+<script>
+  function handleLogin(e) {
+    e.preventDefault();
+    const u = document.getElementById('username').value;
+    const p = document.getElementById('password').value;
+    if (!u || !p) return;
+
+    const toast = document.getElementById('toast');
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 3000);
+  }
+</script>
+</body>
+</html>
